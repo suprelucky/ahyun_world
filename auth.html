@@ -138,34 +138,10 @@ function setView(mode){
   startMusic()
 }
 window.addEventListener('pagehide',()=>piano.pause())
-if(!session){
-  const find=query.get('find')
-  const recovery=['id','password'].includes(find)
-  setView(query.has('join')?'join':recovery?find:'login')
-  const next=['home','mummu','animal','ghibli'].includes(destination)?destination:'home'
-  const path=query.has('join')?'?join':recovery?'?find='+find:'?next='+next
-  const title=query.has('join')?'회원가입':recovery?(find==='id'?'ID 찾기':'비밀번호 찾기'):'로그인'
-  document.querySelector('main > p').hidden=true
-  panel.innerHTML='<h1></h1><p>회원 정보는 회원 서버에서만 입력할 수 있어요.</p>'
-  panel.querySelector('h1').textContent=title
-  if(location.protocol==='file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
-    panel.insertAdjacentHTML('beforeend','<p>이 Mac에서 Ahyun.command를 실행하면 회원 서버가 열립니다. 이미 실행 중이면 아래에서 서버 주소를 선택하세요.</p>')
-    for(const port of ['8000','8001']){
-      if(location.port===port && location.hostname==='127.0.0.1' && location.pathname==='/auth.html') continue
-      const link=document.createElement('a')
-      link.href='http://127.0.0.1:'+port+'/auth.html'+path
-      link.referrerPolicy='no-referrer'
-      link.textContent=title+' 계속하기 ('+port+')'
-      const row=document.createElement('p')
-      row.append(link)
-      panel.append(row)
-    }
-  }else{
-    panel.insertAdjacentHTML('beforeend','<p>회원 전용 주소로 접속해 주세요. 주소를 모르면 관리자에게 문의해 주세요.</p>')
-  }
-}else{
+document.querySelector('main > p').hidden=!session
 const passwordRule=/^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[^A-Za-z0-9])[!-~]{9,24}$/
 async function api(body){
+  if(!session)throw Error('회원 서버에 연결되지 않아 요청을 처리할 수 없습니다.')
   const response=await fetch('/auth/center',{method:'POST',headers:{'Content-Type':'application/json','X-Session':session},body:JSON.stringify(body)})
   if(response.status===403)throw Error('접근 권한이 없습니다. 다시 로그인하세요.')
   if(!response.ok)throw Error('회원센터를 다시 열어 주세요.')
@@ -269,7 +245,7 @@ function screen(mode='login',notice=''){
     (join?`
       <label>이름<input required name="fullName" autocomplete="name" maxlength="60" placeholder="홍길동"></label>
       <label>이메일 주소<input required type="email" name="email" autocomplete="email" maxlength="254" placeholder="member@example.com"></label>
-      <small>입력한 정보는 서버에 저장되며 관리자가 조회할 수 있습니다. 가상 정보만 입력하세요.</small>`:'')+
+      <small>${session?'입력한 정보는 서버에 저장되며 관리자가 조회할 수 있습니다. 가상 정보만 입력하세요.':'미리보기에서는 입력한 정보가 전송되거나 저장되지 않습니다.'}</small>`:'')+
     '<button>'+title+'</button></form><nav><button>'+(join?'로그인으로 돌아가기':change?'취소':'회원가입')+'</button></nav>'
   panel.querySelector('p').textContent=change?'변경 후 다시 로그인해 주세요.':join?'아이디는 영문과 숫자를 모두 포함해 8자 이상 입력하세요. 가입 승인 후 로그인할 수 있습니다.':'아현 회원 계정으로 로그인하세요.'
   panel.querySelector('nav button').onclick=()=>change?home():screen(join?'login':'join')
@@ -472,7 +448,6 @@ start()
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 if(session){
   document.querySelector('footer').textContent='이름과 이메일은 서버에 암호화해 저장됩니다.'
-}
 }
 </script>
 </body>
