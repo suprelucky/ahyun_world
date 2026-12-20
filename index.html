@@ -1,8 +1,9 @@
+
 <!doctype html>
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
+<!--session-->
 <title>Ahyun's World | 우리 아이 첫 배움 놀이터</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="landing.css">
@@ -26,11 +27,59 @@
 <path d="M-81 79Q0 112 81 79" stroke="#f94a45" stroke-width="24" fill="none" stroke-linecap="round"/>
 <use href="#face"/>
 </svg>Ahyun's World</a>
-<div class="tabs"><a href="#home" aria-current="page">처음</a><a href="auth.html">멈무놀이터</a><a href="auth.html">동물과 친해지기</a><a href="auth.html">지브리 극장</a></div>
+<div class="tabs"><a href="#home" aria-current="page">처음</a><a href="#mummu">멈무놀이터</a><a href="#animal">동물과 친해지기</a><a href="#ghibli">지브리 만화극장</a></div>
+<form class="account-actions" id="quick-login" method="post" action="/auth/center" aria-label="로그인">
+<input name="uid" aria-label="아이디" placeholder="ID" autocomplete="username" autocapitalize="none" required>
+<input name="current" aria-label="비밀번호" placeholder="Password" type="password" autocomplete="current-password" required>
+<button id="member-access" type="submit">로그인</button>
+<div class="account-links">
+<a href="auth.html?find=id">ID 찾기</a>
+<a href="auth.html?find=password">비밀번호 찾기</a>
+<button id="member-join" type="button">회원가입</button>
+</div>
+<span role="alert" id="login-error"></span>
+</form>
 </nav></header>
+<dialog id="membership" aria-labelledby="member-title">
+<button type="button" id="member-close" aria-label="닫기">×</button>
+<svg class="member-face" aria-hidden="true" viewBox="-182 -140 364 300"><use href="#face"/></svg>
+<h2 id="member-title">로그인</h2>
+<form id="member-form" method="post" action="/auth/login">
+<label>아이디<input name="id" aria-describedby="id-rule" required autocomplete="username" maxlength="80" autocapitalize="none" spellcheck="false"></label>
+<small id="id-rule" hidden>영문, 숫자, 밑줄(_), 점(.), 하이픈(-)으로 8~16자</small>
+<label for="login-password">비밀번호</label>
+<div class="secret-field"><input id="login-password" name="password" type="password" required autocomplete="current-password" maxlength="128" aria-describedby="password-rule"><button type="button" class="reveal" aria-label="비밀번호 보기">보기</button></div>
+<small id="password-rule" hidden>12~18자로 입력해 주세요.</small>
+
+<p role="status"></p>
+<button type="submit">로그인</button>
+<button type="button" id="member-switch">회원가입</button>
+<button type="button" id="forgot">아이디 · 비밀번호 찾기</button>
+</form>
+</dialog>
+<dialog id="recovery" aria-label="계정 찾기">
+<form method="dialog"><button>닫기</button></form>
+<h2>계정 찾기</h2>
+<p>관리자에게 계정 복구를 요청하세요. 본인 확인 후 아이디와 일회용 재설정 코드를 받을 수 있어요.</p>
+<form id="change-password" method="post" action="/auth/change">
+<label>아이디<input name="id" autocomplete="username" required></label>
+<label>재설정 코드<input name="code" autocomplete="one-time-code" required></label>
+<label>새 비밀번호<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="12~128자" required></label>
+<p role="status"></p><button>비밀번호 변경</button>
+</form>
+</dialog>
+<dialog id="directory" aria-label="auth 회원 목록">
+<form method="dialog"><button>닫기</button></form>
+<h2>auth · 회원 목록</h2>
+<p>별도로 본인을 확인한 뒤 아이디와 코드를 직접 전달하세요.</p>
+<input id="member-search" type="search" aria-label="회원 검색" placeholder="아이디로 검색" autocomplete="off">
+<p id="member-count" role="status"></p>
+<output id="issued"></output>
+<div id="member-list"></div>
+</dialog>
 <main>
 <div id="home" class="page">
-
+<button id="open-directory" hidden>기존 회원 관리</button>
 <audio id="puppy-song" src="audio/동요 - 곰세마리 ....mp3" preload="none" hidden></audio>
 <section class="hero">
 <button id="puppy-music" aria-label="곰 세 마리 동요 재생" aria-pressed="false" aria-controls="puppy-song">
@@ -38,10 +87,10 @@
 <div class="wrap">
 <h1>멍멍, 안녕!<br><em>같이 놀자!</em></h1>
 
-<p class="hero-note">강아지를 눌러 곰 세 마리 동요를 들어 봐!</p>
+<p class="hero-note">멈무와 그림책을 읽고 동물 친구들을 만나 봐!</p>
 <div class="play-links">
-<a class="start" href="auth.html"><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="white" stroke="#8a5512" stroke-width="2" d="M2 6Q10 2 16 7Q22 2 30 6V27Q22 24 16 29Q10 24 2 27Z M16 7V28"/></svg><span id="book-link">그림책 · 회원용</span></a>
-<a class="animal-link" href="auth.html"><img alt="" width="26" height="26" src="images/noto/emoji_u1f42f.png">동물 · 회원용</a>
+<a class="start" href="#mummu"><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="white" stroke="#8a5512" stroke-width="2" d="M2 6Q10 2 16 7Q22 2 30 6V27Q22 24 16 29Q10 24 2 27Z M16 7V28"/></svg><span id="book-link">그림책 보기</span></a>
+<a class="animal-link" href="#animal"><img alt="" width="26" height="26" src="images/noto/emoji_u1f42f.png">동물 만나기</a>
 </div>
 </div>
 <div class="trail">
@@ -97,6 +146,6 @@
 </svg>
 </button></div></section>
 </div>
-
+<!--members-->
 </main>
 </body></html>

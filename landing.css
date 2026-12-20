@@ -134,7 +134,7 @@ nav{height:var(--head)}
 .page,section.page{min-height:var(--view)}
 #home{display:grid;grid-template-rows:1fr auto}
 .hero{height:auto;min-height:0}
-#animal{background:#deb16d none 32% 60%/cover no-repeat}
+#animal{background:#deb16d url(images/safari.jpg) 32% 60%/cover no-repeat}
 .actions{display:flex;justify-content:center;gap:12px;align-items:center}
 .source{background:#fffef2;color:#20463a}
 .sources{width:min(94%,590px);font-size:15px}
@@ -539,5 +539,3 @@ button:disabled{cursor:wait;opacity:.65}
 
 #welcome{position:fixed;z-index:1000;bottom:clamp(20px,6vh,60px);left:50%;transform:translateX(-50%);border-radius:24px;background:#08694c;color:white;padding:12px 22px;box-shadow:0 5px 20px #14362630;white-space:nowrap;font:700 16px/1.5 system-ui,sans-serif;pointer-events:none}
 #welcome:empty{display:none}
-
-.notice{max-width:36rem;margin:10vh auto;padding:1.5rem}

@@ -1,4 +1,11 @@
 const byId=id=>document.getElementById(id)
+if(new URLSearchParams(location.search).has('welcome')){
+  history.replaceState(null,'',location.pathname+location.hash)
+  if(byId('mummu')){
+    byId('welcome').textContent='안녕하세요! 환영합니다.'
+    setTimeout(()=>{byId('welcome').textContent=''},4000)
+  }
+}
 const puppy = document.querySelector('.puppy')
 puppy.addEventListener('click', () => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -107,3 +114,226 @@ function runPuppy(){
 }
 puppy.addEventListener('click',runPuppy)
 runPuppy()
+
+const access = byId('member-access')
+const membership = byId('membership')
+const memberForm = byId('member-form')
+const submitMember = memberForm.querySelector('[type=submit]')
+const switchMember = byId('member-switch')
+const feedback = memberForm.querySelector('[role=status]')
+let signedIn = false
+
+const session = document.querySelector('meta[name=session]')?.content
+const centerUrl = 'auth.html'
+async function authRequest(route, data = {}) {
+  if(!session) throw Error('회원센터에서 진행해 주세요.')
+  const response = await fetch('/auth/'+route, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+  }).catch(()=>null)
+  if(!response) throw Error('회원 서버가 응답하지 않습니다. 잠시 후 다시 시도해 주세요.')
+  if([404,405,501].includes(response.status)) throw Error('회원 서버에 연결할 수 없습니다. 페이지를 새로고침해 주세요.')
+  const result = await response.json().catch(()=>null)
+  if(!response?.ok || !result) throw Error(result?.message || '로그인 서버에 연결할 수 없습니다.')
+  return result
+}
+const quickLogin=byId('quick-login')
+const loginError=byId('login-error')
+const joinButton=byId('member-join')
+if(!session){
+  for(const input of quickLogin.querySelectorAll('input')){
+    input.readOnly=true
+    input.title='회원센터에서 로그인'
+    input.onclick=()=>location.assign(centerUrl+'?next=home')
+  }
+  if(location.hash==='#login') location.replace(centerUrl+'?next=home')
+}
+const memberPages=['#mummu','#animal','#ghibli']
+let centerId=null, centerAdmin=false
+function showSession(active, admin=false, center=null, canManage=false) {
+  centerAdmin=canManage
+  byId('open-directory').hidden = !admin
+  signedIn = active
+  centerId = center
+  quickLogin.classList.toggle('authenticated',active)
+  for(const input of quickLogin.querySelectorAll('input'))input.disabled=active
+  access.textContent = active ? '로그아웃' : '로그인'
+  joinButton.hidden = active && !center
+  joinButton.textContent = active ? (canManage?'회원관리':'내 정보') : '회원가입'
+}
+joinButton.onclick=()=>location.assign(centerAdmin?'admin.html':centerUrl+(signedIn?'':'?join'))
+function requireLogin(){
+  if(memberPages.includes(location.hash)){
+    location.replace(centerUrl+'?next='+location.hash.slice(1))
+  }
+}
+if(!byId('mummu')){
+  window.addEventListener('hashchange',requireLogin)
+  requireLogin()
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
+const passwordInput = byId('login-password')
+const reveal = memberForm.querySelector('.reveal')
+function revealPassword(visible){
+  passwordInput.type = visible ? 'text' : 'password'
+  reveal.textContent = visible ? '숨기기' : '보기'
+  reveal.setAttribute('aria-label','비밀번호 '+reveal.textContent)
+}
+reveal.onclick = ()=>revealPassword(passwordInput.type==='password')
+function showLegacyLogin(){
+  revealPassword(false)
+  membership.scrollTop=0
+  feedback.classList.remove('success')
+  passwordInput.value=''
+  feedback.textContent=''
+}
+quickLogin.oninput=()=>{loginError.textContent=''}
+quickLogin.onsubmit = async event => {
+  event.preventDefault()
+  if(!signedIn){
+    if(!session)return location.assign(centerUrl+'?next=home')
+    const id=quickLogin.elements.uid.value.trim().toLowerCase()
+    const password=quickLogin.elements.current.value
+    const post=async body=>{
+      const response=await fetch('/auth/center',{method:'POST',headers:{'Content-Type':'application/json','X-Session':session},body:JSON.stringify(body)})
+      if(!response.ok)throw Error()
+      return response.json()
+    }
+    loginError.textContent=''
+    access.disabled=true
+    try{
+      const result=await post({action:'signin',id,password})
+      const success=!result.error
+      if(success)return location.replace('index.html?welcome#home')
+      loginError.textContent=result.error
+      quickLogin.elements.current.select()
+    }catch{loginError.textContent='서버 연결을 확인하고 새로고침해 주세요.'}
+    finally{access.disabled=false}
+    return
+  }
+  if(centerId)return location.assign(centerUrl+'?logout')
+  try {
+    await authRequest('logout')
+    location.replace('index.html')
+  } catch(error){ alert(error.message) }
+}
+byId('member-close').onclick = ()=>membership.close()
+membership.onclose = ()=>memberForm.reset()
+switchMember.onclick = ()=>location.assign(centerUrl+'?join')
+memberForm.onsubmit = async event => {
+  event.preventDefault()
+  const data = Object.fromEntries(new FormData(memberForm))
+  data.id = data.id.trim()
+  feedback.classList.remove('success')
+  submitMember.disabled = switchMember.disabled = true
+  feedback.textContent = '처리 중입니다…'
+  try {
+    await authRequest('login',data)
+    location.replace('index.html?welcome#home')
+  } catch(error) {
+    feedback.textContent = error.message
+  } finally {
+    submitMember.disabled = switchMember.disabled = false
+  }
+}
+if(session){
+  access.disabled = true
+  authRequest('me').then(result=>showSession(result.loggedIn,result.admin,result.center,result.centerAdmin))
+    .catch(()=>showSession(false)).finally(()=>{
+      access.disabled=false
+      if(location.hash==='#login'){
+        history.replaceState(null,'',location.pathname+'#home')
+        if(!signedIn){
+          showLegacyLogin()
+          membership.showModal()
+          memberForm.elements.id.focus()
+        }
+      }
+    })
+}
+
+const recovery = byId('recovery')
+const changePassword = byId('change-password')
+byId('forgot').onclick = () => {
+  membership.close()
+  changePassword.querySelector('p').textContent = ''
+  recovery.showModal()
+}
+recovery.onclose = () => changePassword.reset()
+changePassword.onsubmit = async event => {
+  event.preventDefault()
+  try {
+    const result = await authRequest('change',Object.fromEntries(new FormData(changePassword)))
+    recovery.close()
+    showLegacyLogin()
+    membership.showModal()
+    feedback.classList.add('success')
+    feedback.textContent = result.message
+  } catch(error){ changePassword.querySelector('p').textContent = error.message }
+}
+
+const directory = byId('directory')
+const list = byId('member-list')
+const issued = byId('issued')
+const memberSearch = byId('member-search')
+function filterMembers(){
+  const query = memberSearch.value.trim().toLowerCase()
+  let count = 0
+  for(const row of list.children){
+    row.hidden = !row.dataset.search.includes(query)
+    if(!row.hidden)count++
+  }
+  byId('member-count').textContent = query
+    ? (count ? '검색 결과 '+count+'명' : '일치하는 회원이 없습니다.')
+    : '전체 회원 '+count+'명'
+}
+memberSearch.oninput = filterMembers
+let refreshTimer, lastMembers, directoryVersion = 0
+async function refreshMembers(version){
+  try {
+    const {members} = await authRequest('members')
+    if(!directory.open || version!==directoryVersion)return
+    const snapshot = JSON.stringify(members)
+    if(snapshot !== lastMembers){
+      lastMembers = snapshot
+      list.replaceChildren()
+      if(!members.length)list.textContent = '가입한 회원이 없습니다.'
+      for(const member of members){
+        const row = document.createElement('article')
+        row.dataset.search = [member.id].join(' ').toLowerCase()
+        const title = document.createElement('strong')
+        title.textContent = [member.id,member.approved?'승인':'제한'].filter(Boolean).join(' · ')
+        const issue = document.createElement('button')
+        issue.textContent = '재설정 코드 발급'
+        issue.onclick = async () => {
+          if(!confirm(member.id+' 회원의 본인을 확인했나요? 기존 코드는 무효가 됩니다.'))return
+          try {
+            const result = await authRequest('issue',{id:member.id})
+            if(directory.open && version===directoryVersion)issued.textContent = member.id+' · 10분간 1회 사용 · '+result.code
+          } catch(error){ issued.textContent = error.message }
+        }
+        row.append(title,issue)
+        list.append(row)
+      }
+      filterMembers()
+    }
+    refreshTimer = setTimeout(refreshMembers,2000,version)
+  } catch(error){
+    if(version!==directoryVersion)return
+    directory.close()
+    showSession(false)
+    alert(error.message)
+  }
+}
+byId('open-directory').onclick = () => {
+  directory.showModal()
+  refreshMembers(++directoryVersion)
+}
+directory.onclose = () => {
+  directoryVersion++
+  memberSearch.value=''
+  byId('member-count').textContent=''
+  clearTimeout(refreshTimer)
+  lastMembers = null
+  list.replaceChildren()
+  issued.textContent = ''
+}
